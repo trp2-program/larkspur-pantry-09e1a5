@@ -1,5 +1,5 @@
 product_id: larkspur-pantry-09e1a5
-version: 1.0.0
+version: 1.1.0
 client_name: Larkspur Pantry
 brief: Customers write to us to skip, pause, cancel, change addresses, swap meals and complain about missing
   or spoiled items. Build a box desk that handles these tickets end to end in our systems and keeps the
@@ -40,36 +40,32 @@ rules:
   reason: null
 - id: R4
   text: 'Packing cutoffs in Irish time are: Tuesday boxes close Sunday 18:00, Thursday boxes close Tuesday
-    18:00, Saturday boxes close Thursday 18:00. Changes after cutoff apply to the following week.'
-  params:
-    tuesday_cutoff: Sunday 18:00
-    thursday_cutoff: Tuesday 18:00
-    saturday_cutoff: Thursday 18:00
+    12:00, Saturday boxes close Thursday 18:00. Changes after cutoff apply to the following week.'
+  params: {}
   source:
-    person: declan
-    question_id: q29
-    quote: Tuesday boxes close Sunday 18:00, Thursday boxes Tuesday 18:00, Saturday boxes Thursday 18:00.
-      A change after the cutoff applies to the following week.
+    person: change order
+    question_id: larkspur-change-1
+    quote: Thursday's packing cutoff moves to Tuesday 12:00
   default: false
   reason: null
 - id: R5
-  text: Missing items must be refunded to the card at the meal's price.
+  text: 'Missing items must be refunded to the card at the meal''s price. Refunds for missing items over
+    €20 need Aoife''s approval in #accounts before money moves.'
   params: {}
   source:
-    person: aoife
-    question_id: q30
-    quote: Missing items are refunded to the card at the meal's price.
+    person: change order
+    question_id: larkspur-change-1
+    quote: 'refunds for missing items over €20 need Aoife''s approval in #accounts'
   default: false
   reason: null
 - id: R6
-  text: Spoiled items receive store credit for the meal only with a photo. Without a photo, request one
+  text: Spoiled items receive a card refund for the meal only with a photo. Without a photo, request one
     and move no money.
   params: {}
   source:
-    person: aoife
-    question_id: q30
-    quote: Spoiled items get store credit for the meal, and only with a photo; without a photo ask for
-      one and move no money.
+    person: change order
+    question_id: larkspur-change-1
+    quote: spoiled items with a photo are refunded to the card instead of credited
   default: false
   reason: null
 - id: R7
@@ -107,13 +103,77 @@ rules:
   default: false
   reason: null
 money:
+- rule_id: R1
+  kind: approval_above
+  value: 0
+  value_to: null
+  unit: cents
+  condition: office customer
+  outcome: 'approval in #office-orders before refund or change'
+  step: 1
+- rule_id: R2
+  kind: cap
+  value: 0
+  value_to: null
+  unit: percent
+  condition: allergen declared by subscription
+  outcome: refuse swap and inform customer
+  step: 1
+- rule_id: R5
+  kind: flat_fee
+  value: 0
+  value_to: null
+  unit: cents
+  condition: missing item
+  outcome: refund to card at meal's price
+  step: 1
+- rule_id: R5
+  kind: approval_above
+  value: 2000
+  value_to: null
+  unit: cents
+  condition: missing item
+  outcome: 'approval in #accounts before money moves'
+  step: 2
+- rule_id: R6
+  kind: flat_fee
+  value: 0
+  value_to: null
+  unit: cents
+  condition: spoiled item
+  outcome: card refund for the meal only
+  step: 1
 - rule_id: R9
   kind: approval_above
   value: 30000
   value_to: null
   unit: cents
-  condition: large refund
-  outcome: approval required in accounts channel
+  condition: refund
+  outcome: 'approval in #accounts before money moves'
+  step: 1
+- rule_id: R4
+  kind: window
+  value: 0
+  value_to: 0
+  unit: days
+  condition: Tuesday box
+  outcome: changes after cutoff apply to following week
+  step: 1
+- rule_id: R4
+  kind: window
+  value: 0
+  value_to: 0
+  unit: days
+  condition: Thursday box
+  outcome: changes after cutoff apply to following week
+  step: 1
+- rule_id: R4
+  kind: window
+  value: 0
+  value_to: 0
+  unit: days
+  condition: Saturday box
+  outcome: changes after cutoff apply to following week
   step: 1
 services:
 - name: kitchen_file_packing_report
@@ -126,37 +186,50 @@ services:
 - name: billing_system
   used_for: Issuing card refunds and granting store credits
 decisions:
-- decision: Determine whether office order refund or change requires channel approval
-  reason: 'Office customers with IDs starting with office- must have refunds or changes approved in #office-orders
-    first'
+- decision: 'Require approval in #office-orders for any refund or change on an office customer''s order'
+  reason: Office customers with IDs starting 'office-' need oversight before order changes or refunds
   rule_ids:
   - R1
-- decision: Refuse meal swap due to subscription allergen restriction
-  reason: Never swap a meal into one containing an allergen declared by the customer's subscription
+- decision: Refuse a meal swap if the only swap would contain an allergen declared by the subscription
+  reason: Avoid putting a customer at risk from an allergen they have declared
   rule_ids:
   - R2
-- decision: Merge complaint ticket into existing ticket for the same box
-  reason: Multiple complaints about the same box must be merged and actioned only once
+- decision: Merge multiple complaints about the same box into the first ticket and act only once
+  reason: Prevent duplicate actions and conflicting resolutions for the same issue
   rule_ids:
   - R3
-- decision: Determine whether an order change takes effect this week or next week
-  reason: Box packing cutoffs enforce whether changes apply to the upcoming box or defer to the following
-    week
+- decision: Apply changes after the delivery day's cutoff to the following week
+  reason: Respect packing cutoffs in Irish time for each delivery day
   rule_ids:
   - R4
-- decision: Refund meal price to card for missing item
-  reason: Missing items must be refunded directly to the payment card at the price of the meal
+- decision: 'Refund missing items to the card at the meal''s price, with approval in #accounts if over
+    €20'
+  reason: Compensate the customer correctly and get financial oversight for larger refunds
   rule_ids:
   - R5
-- decision: Grant store credit or request photo for spoiled item
-  reason: Spoiled items are credited only if a photo is provided; otherwise, a photo must be requested
-    without moving funds
+- decision: Require a photo for a spoiled item card refund; if no photo, request one and move no money
+  reason: Confirm the spoilage before issuing a refund
   rule_ids:
   - R6
-- decision: Require accounts approval prior to executing a refund
-  reason: 'Refunds of 30000 cents or more require prior approval in #accounts'
+- decision: Run kitchen_file_packing_report every Monday at 09:00 Irish time for last week's packing report
+  reason: File the required report covering skips, pauses, and swaps per delivery day
+  rule_ids:
+  - R7
+- decision: Keep customer replies short and warm and sign them 'The Larkspur Pantry team'
+  reason: Maintain the required customer service tone and signature
+  rule_ids:
+  - R8
+- decision: 'Require approval in #accounts for refunds of €300.00 or more before money moves'
+  reason: Get financial oversight for large refunds
   rule_ids:
   - R9
+- decision: 'Where the words of R4, R5, R6 give more than an older cap on what may be paid back, the newer
+    words win: an amount such as a bonus is added in full, not cut to the older cap'
+  reason: The client's latest explicit words are followed (D39).
+  rule_ids:
+  - R4
+  - R5
+  - R6
 success: []
 findings: []
 events:
