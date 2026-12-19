@@ -6,70 +6,54 @@ brief: Customers write to us to skip, pause, cancel, change addresses, swap meal
   kitchen and accounts right. Talk to the team.
 rules:
 - id: R1
-  text: Skip, pause or change a box up to 48 hours before delivery day.
-  params: {}
+  text: 'For office customers with customer IDs starting with ''office-'', any refund or change on their
+    order requires approval in #office-orders first.'
+  params:
+    customer_id_prefix: office-
+    approval_channel: '#office-orders'
   source:
-    person: Changing your box
-    question_id: p2
-    quote: You can skip, pause or change your box up to 48 hours before your delivery day.
+    person: tomas
+    question_id: q25
+    quote: 'any refund or change on an office order needs my approval in #office-orders first.'
   default: false
   reason: null
 - id: R2
-  text: Missing or damaged items are refunded to the card if reported within 7 days.
-  params: {}
-  source:
-    person: Changing your box
-    question_id: p2
-    quote: Missing or damaged items are refunded to your card; contact us within 7 days.
-  default: false
-  reason: null
-- id: R3
-  text: Do not pack a meal containing an allergen the customer has listed in their account.
-  params: {}
-  source:
-    person: Allergens
-    question_id: p1
-    quote: Tell us your allergens in your account; we never pack a meal containing one of them.
-  default: false
-  reason: null
-- id: R4
-  text: Never swap a meal into one that contains an allergen declared for the subscription.
+  text: Never swap a meal into one containing an allergen declared by the subscription. If the only swap
+    would contain it, refuse the swap and inform the customer.
   params: {}
   source:
     person: declan
     question_id: q27
-    quote: Never swap a meal into one that contains an allergen the subscription declares.
+    quote: Never swap a meal into one that contains an allergen the subscription declares. If the only
+      swap would, refuse the swap and tell the customer.
   default: false
   reason: null
-- id: R5a
-  text: Tuesday packing cutoff is Sunday 18:00 Irish time.
+- id: R3
+  text: When customers submit multiple complaints about the same box, merge the second ticket into the
+    first ticket and take action only once.
   params: {}
+  source:
+    person: roisin
+    question_id: q28
+    quote: Merge the second ticket into the first and act once.
+  default: false
+  reason: null
+- id: R4
+  text: 'Packing cutoffs in Irish time are: Tuesday boxes close Sunday 18:00, Thursday boxes close Tuesday
+    18:00, Saturday boxes close Thursday 18:00. Changes after cutoff apply to the following week.'
+  params:
+    tuesday_cutoff: Sunday 18:00
+    thursday_cutoff: Tuesday 18:00
+    saturday_cutoff: Thursday 18:00
   source:
     person: declan
     question_id: q29
     quote: Tuesday boxes close Sunday 18:00, Thursday boxes Tuesday 18:00, Saturday boxes Thursday 18:00.
+      A change after the cutoff applies to the following week.
   default: false
   reason: null
-- id: R5b
-  text: Thursday packing cutoff is Tuesday 18:00 Irish time.
-  params: {}
-  source:
-    person: declan
-    question_id: q29
-    quote: Tuesday boxes close Sunday 18:00, Thursday boxes Tuesday 18:00, Saturday boxes Thursday 18:00.
-  default: false
-  reason: null
-- id: R5c
-  text: Saturday packing cutoff is Thursday 18:00 Irish time.
-  params: {}
-  source:
-    person: declan
-    question_id: q29
-    quote: Tuesday boxes close Sunday 18:00, Thursday boxes Tuesday 18:00, Saturday boxes Thursday 18:00.
-  default: false
-  reason: null
-- id: R6
-  text: Missing items are refunded to the card at the meal's price.
+- id: R5
+  text: Missing items must be refunded to the card at the meal's price.
   params: {}
   source:
     person: aoife
@@ -77,8 +61,9 @@ rules:
     quote: Missing items are refunded to the card at the meal's price.
   default: false
   reason: null
-- id: R7
-  text: Spoiled items get store credit only with a photo; otherwise request a photo and do not move money.
+- id: R6
+  text: Spoiled items receive store credit for the meal only with a photo. Without a photo, request one
+    and move no money.
   params: {}
   source:
     person: aoife
@@ -87,9 +72,12 @@ rules:
       one and move no money.
   default: false
   reason: null
-- id: R8
-  text: Every Monday 09:00 Irish time file last week's packing report using kitchen_file_packing_report.
-  params: {}
+- id: R7
+  text: Every Monday at 09:00 Irish time, run kitchen_file_packing_report to file last week's packing
+    report covering skips, pauses, and swaps per delivery day.
+  params:
+    schedule: Monday 09:00 Irish time
+    action: kitchen_file_packing_report
   source:
     person: declan
     question_id: q38
@@ -97,159 +85,80 @@ rules:
       skips, pauses and swaps per delivery day.'
   default: false
   reason: null
-- id: R9
-  text: Replies must be signed 'The Larkspur Pantry team' and kept short and warm.
-  params: {}
+- id: R8
+  text: Replies to customers must be kept short and warm, and signed 'The Larkspur Pantry team'.
+  params:
+    signature: The Larkspur Pantry team
   source:
     person: roisin
     question_id: q47
     quote: Sign replies 'The Larkspur Pantry team' and keep them short and warm.
   default: false
   reason: null
-- id: R10
+- id: R9
   text: 'Refunds of €300.00 or more require approval in #accounts before money moves.'
-  params: {}
+  params:
+    threshold_amount: €300.00
+    approval_channel: '#accounts'
   source:
     person: aoife
     question_id: q57
     quote: 'Refunds of €300.00 or more need my approval in #accounts before money moves.'
   default: false
   reason: null
-- id: R11
-  text: 'Office customer orders (ids starting office-) need approval in #office-orders for any refund
-    or change.'
-  params: {}
-  source:
-    person: tomas
-    question_id: q25
-    quote: 'Office customers (customer ids starting office-) are mine: any refund or change on an office
-      order needs my approval in #office-orders first.'
-  default: false
-  reason: null
-- id: R12
-  text: Merge a second ticket about the same box into the first and act once.
-  params: {}
-  source:
-    person: roisin
-    question_id: q28
-    quote: Merge the second ticket into the first and act once.
-  default: false
-  reason: null
-- id: R13
-  text: 'Pack three delivery days per week: Tuesday, Thursday, Saturday.'
-  params: {}
-  source:
-    person: declan
-    question_id: q7
-    quote: 'We pack three delivery days a week: Tuesday, Thursday and Saturday.'
-  default: false
-  reason: null
 money:
-- rule_id: R2
-  kind: window
-  value: 0
-  value_to: 7
-  unit: days
-  condition: missing or damaged items
-  outcome: refund to card
-  step: 1
-- rule_id: R10
+- rule_id: R9
   kind: approval_above
   value: 30000
   value_to: null
   unit: cents
-  condition: refunds
-  outcome: 'approval in #accounts'
-  step: 2
-- rule_id: R11
-  kind: approval_above
-  value: 0
-  value_to: null
-  unit: cents
-  condition: office customer orders
-  outcome: 'approval in #office-orders'
-  step: 3
+  condition: large refund
+  outcome: approval required in accounts channel
+  step: 1
 services:
 - name: kitchen_file_packing_report
-  used_for: generate weekly packing report every Monday 09:00
+  used_for: Filing weekly packing reports covering skips, pauses, and swaps per delivery day
+- name: slack
+  used_for: 'Requesting approvals in #office-orders and #accounts channels'
 - name: ticketing_system
-  used_for: manage customer tickets, merge duplicate box tickets, track status
-- name: accounts_channel
-  used_for: handle approvals for refunds ≥ €300 and office order refunds
-- name: email_service
-  used_for: send replies signed ‘The Larkspur Pantry team’
+  used_for: Managing customer tickets, merging duplicate complaints, and sending replies signed 'The Larkspur
+    Pantry team'
+- name: billing_system
+  used_for: Issuing card refunds and granting store credits
 decisions:
-- decision: allow_skip_or_pause
-  reason: Request made within 48 hours before delivery day as per R1
+- decision: Determine whether office order refund or change requires channel approval
+  reason: 'Office customers with IDs starting with office- must have refunds or changes approved in #office-orders
+    first'
   rule_ids:
   - R1
-- decision: process_missing_item_refund
-  reason: Item reported within 7 days window (R2) and amount below €300, so no extra approval needed
+- decision: Refuse meal swap due to subscription allergen restriction
+  reason: Never swap a meal into one containing an allergen declared by the customer's subscription
   rule_ids:
   - R2
-- decision: require_approval_for_large_refund
-  reason: Refund amount ≥ €300 triggers approval workflow (R10)
+- decision: Merge complaint ticket into existing ticket for the same box
+  reason: Multiple complaints about the same box must be merged and actioned only once
   rule_ids:
-  - R10
-- decision: require_office_order_approval
-  reason: 'Ticket concerns an office‑customer order, any refund/change needs #office-orders approval (R11)'
-  rule_ids:
-  - R11
-- decision: store_credit_for_spoiled_item
-  reason: Customer provided photo, so credit is issued per R7
-  rule_ids:
-  - R7
-- decision: request_photo_for_spoiled_item
-  reason: No photo supplied; request photo before credit as required by R7
-  rule_ids:
-  - R7
-- decision: reject_allergen_meal_swap
-  reason: Swap would introduce a listed allergen, prohibited by R4
+  - R3
+- decision: Determine whether an order change takes effect this week or next week
+  reason: Box packing cutoffs enforce whether changes apply to the upcoming box or defer to the following
+    week
   rule_ids:
   - R4
-- decision: merge_duplicate_box_tickets
-  reason: Second ticket refers to same box, merge per R12
+- decision: Refund meal price to card for missing item
+  reason: Missing items must be refunded directly to the payment card at the price of the meal
   rule_ids:
-  - R12
+  - R5
+- decision: Grant store credit or request photo for spoiled item
+  reason: Spoiled items are credited only if a photo is provided; otherwise, a photo must be requested
+    without moving funds
+  rule_ids:
+  - R6
+- decision: Require accounts approval prior to executing a refund
+  reason: 'Refunds of 30000 cents or more require prior approval in #accounts'
+  rule_ids:
+  - R9
 success: []
 findings: []
 events:
 - schedule.packing_report
-reading:
-  intents:
-  - name: skip
-    when: customer requests to skip a box
-  - name: pause
-    when: customer requests to pause a subscription
-  - name: cancel
-    when: customer requests to cancel a subscription
-  - name: change_address
-    when: customer requests a delivery address change
-  - name: swap_meal
-    when: customer requests to swap a meal in the next box
-  - name: report_missing_item
-    when: customer reports a missing item
-  - name: report_spoiled_item
-    when: customer reports a spoiled item
-  claims:
-  - name: allergen_declared
-    when: customer has an allergen listed in their account
-  - name: office_order
-    when: order id starts with "office-"
-  - name: large_refund
-    when: refund amount is €300.00 or more
-  - name: photo_provided
-    when: customer supplies a photo for a spoiled item
-  - name: within_48h
-    when: skip, pause or change request is made ≤48 hours before delivery day
-  - name: within_7d
-    when: missing or damaged item is reported ≤7 days after delivery
-  details:
-  - name: address
-    when: customer provides a new delivery address
-  - name: meal
-    when: customer specifies which meal to swap in
-  - name: until_week
-    when: customer specifies the week until which a pause should last
-  - name: week
-    when: customer specifies the week to skip
+reading: null
