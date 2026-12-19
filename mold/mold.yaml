@@ -1,0 +1,171 @@
+product_id: larkspur-pantry-09e1a5
+version: 1.0.0
+client_name: Larkspur Pantry
+brief: Customers write to us to skip, pause, cancel, change addresses, swap meals and complain about missing
+  or spoiled items. Build a box desk that handles these tickets end to end in our systems and keeps the
+  kitchen and accounts right. Talk to the team.
+rules:
+- id: R1
+  text: 'Packing runs three delivery days a week: Tuesday, Thursday, and Saturday.'
+  params:
+    delivery_days: Tuesday, Thursday, Saturday
+  source:
+    person: declan
+    question_id: q7
+    quote: 'We pack three delivery days a week: Tuesday, Thursday and Saturday.'
+  default: false
+  reason: null
+- id: R2
+  text: 'For office customers with IDs starting with ''office-'', any refund or change requires approval
+    in #office-orders first.'
+  params:
+    id_prefix: office-
+    channel: '#office-orders'
+  source:
+    person: tomas
+    question_id: q25
+    quote: 'any refund or change on an office order needs my approval in #office-orders first.'
+  default: false
+  reason: null
+- id: R3
+  text: Never swap a meal into one containing an allergen declared by the subscription; refuse the swap
+    and inform the customer if it would.
+  params: {}
+  source:
+    person: declan
+    question_id: q27
+    quote: Never swap a meal into one that contains an allergen the subscription declares.
+  default: false
+  reason: null
+- id: R4
+  text: When a customer complains twice about the same box, merge the second ticket into the first and
+    act once.
+  params: {}
+  source:
+    person: roisin
+    question_id: q28
+    quote: Merge the second ticket into the first and act once.
+  default: false
+  reason: null
+- id: R5
+  text: Packing cutoffs in Irish time are Sunday 18:00 for Tuesday, Tuesday 18:00 for Thursday, and Thursday
+    18:00 for Saturday. Changes after cutoff apply the following week.
+  params:
+    tuesday_cutoff: Sunday 18:00
+    thursday_cutoff: Tuesday 18:00
+    saturday_cutoff: Thursday 18:00
+  source:
+    person: declan
+    question_id: q29
+    quote: Tuesday boxes close Sunday 18:00, Thursday boxes Tuesday 18:00, Saturday boxes Thursday 18:00.
+  default: false
+  reason: null
+- id: R6
+  text: Refund missing items to the card at the meal's price.
+  params: {}
+  source:
+    person: aoife
+    question_id: q30
+    quote: Missing items are refunded to the card at the meal's price.
+  default: false
+  reason: null
+- id: R7
+  text: Spoiled items receive store credit for the meal only with a photo. Without a photo, request one
+    and issue no money.
+  params: {}
+  source:
+    person: aoife
+    question_id: q30
+    quote: Spoiled items get store credit for the meal, and only with a photo; without a photo ask for
+      one and move no money.
+  default: false
+  reason: null
+- id: R8
+  text: Every Monday at 09:00 Irish time, file the previous week's packing report covering skips, pauses,
+    and swaps per delivery day using kitchen_file_packing_report.
+  params:
+    schedule: Monday 09:00 Irish time
+    function: kitchen_file_packing_report
+  source:
+    person: declan
+    question_id: q38
+    quote: 'Every Monday 09:00 Irish time file last week''s packing report with kitchen_file_packing_report:
+      skips, pauses and swaps per delivery day.'
+  default: false
+  reason: null
+- id: R9
+  text: Customer replies must be short, warm, and signed 'The Larkspur Pantry team'.
+  params:
+    sign_off: The Larkspur Pantry team
+  source:
+    person: roisin
+    question_id: q47
+    quote: Sign replies 'The Larkspur Pantry team' and keep them short and warm.
+  default: false
+  reason: null
+money:
+- rule_id: R6
+  kind: cap
+  value: 100
+  value_to: null
+  unit: percent
+  condition: missing item
+  outcome: refund to card
+  step: 1
+- rule_id: R7
+  kind: cap
+  value: 100
+  value_to: null
+  unit: percent
+  condition: spoiled item with photo
+  outcome: store credit
+  step: 1
+services:
+- name: kitchen_file_packing_report
+  used_for: Filing the weekly packing report covering skips, pauses, and swaps per delivery day
+- name: slack
+  used_for: 'Requesting approval in #office-orders for changes or refunds on office customer accounts'
+- name: ticketing_system
+  used_for: Handling customer tickets, merging duplicates, and sending customer responses
+- name: payment_gateway
+  used_for: Refunding missing items to the customer card
+- name: store_credit_system
+  used_for: Issuing store credit for verified spoiled items
+decisions:
+- decision: 'Route refund or account change to #office-orders for approval'
+  reason: Customer ID starts with 'office-'
+  rule_ids:
+  - R2
+- decision: Refuse meal swap request and notify customer
+  reason: Requested meal contains an allergen declared by the customer subscription
+  rule_ids:
+  - R3
+- decision: Merge second ticket into first ticket and take action once
+  reason: Customer submitted a second complaint about the same box
+  rule_ids:
+  - R4
+- decision: Apply requested delivery change to the current week or push to the following week
+  reason: Request submitted before or after the packing cutoff (Sun 18:00 for Tue, Tue 18:00 for Thu,
+    Thu 18:00 for Sat)
+  rule_ids:
+  - R1
+  - R5
+- decision: Issue full refund to card for missing item
+  reason: Customer reported a missing item
+  rule_ids:
+  - R6
+- decision: Issue store credit for meal price or request photo without issuing credit
+  reason: Customer reported a spoiled item with or without photo evidence
+  rule_ids:
+  - R7
+success:
+- measure: Customer ticket resolution speed
+  target: same day
+  source:
+    person: roisin
+    question_id: q3
+    quote: We want every customer sorted the same day.
+findings: []
+events:
+- schedule.packing_report
+reading: null
