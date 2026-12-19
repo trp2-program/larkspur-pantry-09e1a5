@@ -1,12 +1,13 @@
 from datetime import datetime, timedelta
 
-from runtime.contract import Action, Approval, Decision
+from runtime.contract import Action, Decision
 from runtime.helpers import flat, find, usd, moment, next_weekly, best_match
 from runtime.world import WorldError
 
 SIGN = "The Larkspur Pantry team"
 OFFICE_PREFIX = "office-"
-APPROVAL_CENTS = 30000
+AIFEE_THRESHOLD = 2000      # R5: over EUR 20.00 (2000 cents) needs approval in #accounts
+ACCOUNTS_THRESHOLD = 30000  # R9: EUR 300.00 or more
 
 
 # ---------------------------------------------------------------- text / facts
@@ -322,7 +323,6 @@ def decide(event, facts, reading):
     details = reading.details or {}
     claims = reading.claims
     customer = facts.get("customer") or ""
-    order = facts.get("order") or {}
     subscription = facts.get("subscription") or {}
     payments = facts.get("payments") or {}
     sub_id = facts.get("subscription_id") or ""
@@ -332,26 +332,25 @@ def decide(event, facts, reading):
     missing_claim = claims.missing_parts or claims.missing_item or claims.item_missing
     spoiled = claims.spoiled
 
-    # ---- Step 9 prep: compute missing-item refund amount
+    # ---- Step 9 prep: compute missing-item refund amount (paid price, capped by remaining)
     refund_amount = 0
     refund_reason = ""
     if missing_claim and not is_change:
         meal_name = details.get("meal") or (reading.items[0] if reading.items else "")
         price, named = _price_for(subscription, meal_name)
-        if price is None:
-            price = 0
+        paid = price if price is not None else 0
         remaining = payments.get("remaining")
         if remaining is None:
-            remaining = price
-        refund_amount = min(price, remaining)
+            remaining = paid
+        refund_amount = min(paid, remaining)
         refund_reason = f"Missing item {named or meal_name or 'item'}, ticket {ticket_id}"
 
-    # ---- Step 8 prep: spoiled credit amount
-    credit_amount = 0
+    # ---- Step 8 prep: spoiled credit/refund amount
+    spoiled_amount = 0
     if spoiled and not missing_claim:
         meal_name = details.get("meal") or (reading.items[0] if reading.items else "")
         price, _ = _price_for(subscription, meal_name)
-        credit_amount = price or 0
+        spoiled_amount = price or 0
 
     # ---- Step 3: office approval gate (R1)
     office_pending = _office(customer) and (
@@ -375,8 +374,27 @@ def decide(event, facts, reading):
             clauses=["R1"],
         )
 
-    # ---- Step 4: accounts approval for refunds >= 30000 (R9)
-    if refund_amount >= APPROVAL_CENTS:
+    # ---- Step 4: accounts approval gates
+    # R5: missing-item refunds over EUR 20.00 need Aoife's approval in #accounts (new)
+    if missing_claim and refund_amount > AIFEE_THRESHOLD:
+        req = _approval("accounts", ticket_id, refund_amount, refund_reason)
+        return Decision(
+            actions=[
+                *base,
+                req,
+                _reply(
+                    ticket_id,
+                    "We've asked accounts to approve this refund and will be right back.",
+                    ["R5"],
+                ),
+                _status(ticket_id, "pending"),
+            ],
+            summary="accounts approval requested (R5)",
+            clauses=["R5"],
+        )
+
+    # R9: refunds of EUR 300.00 or more need approval in #accounts
+    if refund_amount >= ACCOUNTS_THRESHOLD:
         req = _approval("accounts", ticket_id, refund_amount, refund_reason)
         return Decision(
             actions=[
@@ -385,7 +403,7 @@ def decide(event, facts, reading):
                 _reply(ticket_id, "We've asked accounts to approve this refund and will be right back.", ["R9"]),
                 _status(ticket_id, "pending"),
             ],
-            summary="accounts approval requested",
+            summary="accounts approval requested (R9)",
             clauses=["R9"],
         )
 
@@ -511,24 +529,8 @@ def decide(event, facts, reading):
                 clauses=["R2", "R4", "R8"],
             )
 
-    # ---- Step 8: spoiled item (R6)
+    # ---- Step 8: spoiled item (R6) — with photo, refund to card
     if spoiled and not missing_claim:
-        if intent == "store_credit":
-            act = Action(
-                tool="payments_issue_credit",
-                args={"order_id": order_id, "amount": credit_amount,
-                      "reason": f"Spoiled item, ticket {ticket_id}"},
-                key=["credit", order_id, ticket_id],
-            )
-            return Decision(
-                actions=[*base, act,
-                         _reply(ticket_id,
-                                f"We're sorry it arrived spoiled — {usd(credit_amount)} store credit is on your order.",
-                                ["R6"]),
-                         _status(ticket_id, "solved")],
-                summary=f"credit {usd(credit_amount)}",
-                clauses=["R6", "R8"],
-            )
         if intent in ("exchange", "replacement"):
             meal = details.get("meal") or (reading.items[0] if reading.items else "")
             act = Action(
@@ -555,15 +557,43 @@ def decide(event, facts, reading):
                 summary="replacement arranged",
                 clauses=["R6", "R8"],
             )
-        # 8a — not chosen: offer and wait
-        offer = _reply(
-            ticket_id,
-            f"We can issue {usd(credit_amount)} store credit or swap the meal — which would you prefer?",
-            ["R6"],
+        if intent == "store_credit":
+            offer = _reply(
+                ticket_id,
+                f"We can issue {usd(spoiled_amount)} store credit — would you like that?",
+                ["R6"],
+            )
+            return Decision(
+                actions=[*base, offer, _status(ticket_id, "pending")],
+                summary="offered store credit",
+                clauses=["R6", "R8"],
+            )
+        # default: refund to card (R6 new)
+        act = Action(
+            tool="payments_refund",
+            args={"order_id": order_id, "amount": spoiled_amount,
+                  "reason": f"Spoiled item, ticket {ticket_id}"},
+            key=["refund", order_id, ticket_id],
+            else_on=["exceeds_remaining"],
+            else_actions=[
+                Action(
+                    tool="helpdesk_reply",
+                    args={
+                        "ticket_id": ticket_id,
+                        "text": f"We couldn't refund that against the order — a teammate will sort it out. — {SIGN}",
+                    },
+                    key=["reply", ticket_id, "spoiled_refund_failed"],
+                ),
+                _status(ticket_id, "pending"),
+            ],
         )
         return Decision(
-            actions=[*base, offer, _status(ticket_id, "pending")],
-            summary="offered credit or swap",
+            actions=[*base, act,
+                     _reply(ticket_id,
+                            f"So sorry it arrived spoiled — {usd(spoiled_amount)} is back on your card.",
+                            ["R6"]),
+                     _status(ticket_id, "solved")],
+            summary=f"refunded {usd(spoiled_amount)}",
             clauses=["R6", "R8"],
         )
 

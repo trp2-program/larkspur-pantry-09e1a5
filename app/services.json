@@ -101,7 +101,9 @@
   },
   "outputSchema": null,
   "example": {
-   "ticket_ids": []
+   "ticket_ids": [
+    "text"
+   ]
   }
  },
  {
@@ -184,11 +186,11 @@
   "outputSchema": null,
   "example": {
    "cutoffs": {
-    "tue": "sun 18:00",
-    "thu": "tue 18:00",
-    "sat": "thu 18:00"
+    "tue": "text",
+    "thu": "text",
+    "sat": "text"
    },
-   "tz": "Europe/Dublin"
+   "tz": "text"
   }
  },
  {
@@ -210,16 +212,28 @@
   },
   "outputSchema": null,
   "example": {
-   "address": "14 Meadow Way, Dublin 4, D04 X2Y6",
-   "customer_id": "cust_8921",
-   "delivered_at": "2023-10-17 11:30:00",
-   "final_sale": false,
-   "gift_card": false,
-   "order_id": "ord_10294",
-   "total": 4500,
-   "tz": "Europe/Dublin"
-  },
-  "guessed": true
+   "order": {
+    "id": "text",
+    "customer": "text",
+    "total": 1,
+    "delivered_at": "2026-03-06T17:00",
+    "tz": "text",
+    "final_sale": false,
+    "gift_card": false,
+    "address": "text",
+    "lines": [
+     {
+      "item": "text",
+      "kind": "text",
+      "price": "text",
+      "qty": 1,
+      "allergens": [
+       "text"
+      ]
+     }
+    ]
+   }
+  }
  },
  {
   "name": "orders_get_subscription",
@@ -240,26 +254,31 @@
   },
   "outputSchema": null,
   "example": {
-   "allergens": [
-    "peanuts",
-    "shellfish"
-   ],
-   "customer_id": "cust_8921",
-   "delivery_day": "tue",
-   "meals": [
-    {
-     "meal_id": "meal_thai_green_curry",
-     "price": 1250,
-     "title": "Thai Green Curry"
-    },
-    {
-     "meal_id": "meal_lentil_shepherds_pie",
-     "price": 1100,
-     "title": "Lentil Shepherd's Pie"
-    }
-   ],
-   "status": "active",
-   "subscription_id": "sub_4021"
+   "subscription": {
+    "id": "sub-1029",
+    "customer_id": "cust-8821",
+    "status": "active",
+    "delivery_day": "tue",
+    "allergens": [
+     "peanuts",
+     "dairy"
+    ],
+    "meals": [
+     {
+      "id": "meal-01",
+      "name": "Thai Green Curry",
+      "allergens": [
+       "peanuts"
+      ]
+     },
+     {
+      "id": "meal-04",
+      "name": "Shepherd's Pie",
+      "allergens": []
+     }
+    ],
+    "address": "14 Willow Lane, Dublin"
+   }
   },
   "guessed": true
  },
@@ -282,7 +301,9 @@
   },
   "outputSchema": null,
   "example": {
-   "order_ids": []
+   "order_ids": [
+    "text"
+   ]
   }
  },
  {
@@ -336,13 +357,12 @@
   },
   "outputSchema": null,
   "example": {
-   "credited": 0,
-   "order_id": "ord_10294",
-   "paid": 4500,
-   "refunded": 0,
-   "remaining": 4500
-  },
-  "guessed": true
+   "credited": 1,
+   "order_id": "text",
+   "paid": 1,
+   "refunded": 1,
+   "remaining": 1
+  }
  },
  {
   "name": "payments_issue_credit",
