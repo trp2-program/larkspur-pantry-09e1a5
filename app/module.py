@@ -198,8 +198,7 @@ def _next_week_of(iso_day):
 def _target_week(facts, event):
     """R4: current week if at/before cutoff for the delivery day, else following week.
 
-    Returns (week_string, after_cutoff). When the week cannot be determined, returns the
-    week string derived from the current moment so a skip is still recorded.
+    Returns (week_string, after_cutoff).
     """
     tz = (facts.get("cutoffs") or {}).get("tz") or "Europe/Dublin"
     created = (facts.get("ticket") or {}).get("created_at") or event.get("virtual_now")
@@ -307,11 +306,6 @@ def decide(event, facts, reading):
             )
             surviving_id = dups[0]["ticket_id"]
 
-    # --- The rules apply "against the earliest ticket", and the earlier ticket's
-    # order/customer drive the facts as well. Re-fetch facts for the surviving id
-    # is not possible here (pure decide), so use the payload order and ticket of
-    # the ticket we were given; the merge only redirects where we act.
-
     missing = _missing_detail(reading)
     if missing:
         ask = _reply(surviving_id, _PROMPTS.get(missing, "Could you tell us a little more?"), ["R8"])
@@ -355,10 +349,9 @@ def decide(event, facts, reading):
 
     week, after_cutoff = _target_week(facts, event)
     # A skip must always name a week: the customer's own week when given, else the
-    # R4 window. The reading detail wins because the customer chose that week.
+    # R4 window.
     skip_week = details.get("week") or week
 
-    # ---- change actions, shared by the office gate and the plain path
     def skip_action():
         return Action(
             tool="subscription_skip",
@@ -409,7 +402,6 @@ def decide(event, facts, reading):
         )
 
     def change_actions():
-        """(actions_after_approval, reply_text, clauses) for the chosen change."""
         if intent == "skip":
             return (
                 [skip_action()],
@@ -515,22 +507,6 @@ def decide(event, facts, reading):
                     _status(surviving_id, "pending"),
                 ]
 
-        if then_actions:
-            return Decision(
-                actions=[
-                    *base,
-                    _reply(
-                        surviving_id,
-                        "We've asked our team to approve this and will be right back.",
-                        ["R1"],
-                    ),
-                    _status(surviving_id, "pending"),
-                ],
-                approval=Approval(request=req, then=then_actions, if_rejected=reject_actions),
-                summary="office approval requested",
-                clauses=["R1", "R8"],
-            )
-
         return Decision(
             actions=[
                 *base,
@@ -541,6 +517,7 @@ def decide(event, facts, reading):
                 ),
                 _status(surviving_id, "pending"),
             ],
+            approval=Approval(request=req, then=then_actions, if_rejected=reject_actions),
             summary="office approval requested",
             clauses=["R1", "R8"],
         )
