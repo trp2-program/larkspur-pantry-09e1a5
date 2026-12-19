@@ -208,7 +208,18 @@
    "type": "object",
    "additionalProperties": false
   },
-  "outputSchema": null
+  "outputSchema": null,
+  "example": {
+   "address": "14 Meadow Way, Dublin 4, D04 X2Y6",
+   "customer_id": "cust_8921",
+   "delivered_at": "2023-10-17 11:30:00",
+   "final_sale": false,
+   "gift_card": false,
+   "order_id": "ord_10294",
+   "total": 4500,
+   "tz": "Europe/Dublin"
+  },
+  "guessed": true
  },
  {
   "name": "orders_get_subscription",
@@ -227,7 +238,30 @@
    "type": "object",
    "additionalProperties": false
   },
-  "outputSchema": null
+  "outputSchema": null,
+  "example": {
+   "allergens": [
+    "peanuts",
+    "shellfish"
+   ],
+   "customer_id": "cust_8921",
+   "delivery_day": "tue",
+   "meals": [
+    {
+     "meal_id": "meal_thai_green_curry",
+     "price": 1250,
+     "title": "Thai Green Curry"
+    },
+    {
+     "meal_id": "meal_lentil_shepherds_pie",
+     "price": 1100,
+     "title": "Lentil Shepherd's Pie"
+    }
+   ],
+   "status": "active",
+   "subscription_id": "sub_4021"
+  },
+  "guessed": true
  },
  {
   "name": "orders_search",
@@ -300,7 +334,15 @@
    "type": "object",
    "additionalProperties": false
   },
-  "outputSchema": null
+  "outputSchema": null,
+  "example": {
+   "credited": 0,
+   "order_id": "ord_10294",
+   "paid": 4500,
+   "refunded": 0,
+   "remaining": 4500
+  },
+  "guessed": true
  },
  {
   "name": "payments_issue_credit",

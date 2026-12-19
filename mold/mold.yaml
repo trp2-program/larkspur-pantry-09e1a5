@@ -161,4 +161,29 @@ success: []
 findings: []
 events:
 - schedule.packing_report
-reading: null
+reading:
+  intents:
+  - name: skip
+    when: The customer wants to skip their subscription box for a week
+  - name: pause
+    when: The customer wants to pause their subscription
+  - name: cancel
+    when: The customer wants to cancel their subscription
+  - name: change_address
+    when: The customer wants to change their delivery address
+  - name: swap_meal
+    when: The customer wants to swap a meal in their box
+  claims:
+  - name: spoiled
+    when: The customer states that food items arrived spoiled or damaged
+  - name: has_photo
+    when: The customer provided or attached a photo of the spoiled item
+  details:
+  - name: address
+    when: The new delivery address provided by the customer
+  - name: meal
+    when: The specific meal the customer wants to swap in or change
+  - name: until_week
+    when: The week until which the customer wants their subscription paused
+  - name: week
+    when: The specific week the customer wants to skip

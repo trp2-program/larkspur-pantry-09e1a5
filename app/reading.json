@@ -2,75 +2,51 @@
  "intents": [
   {
    "name": "skip",
-   "when": "customer requests to skip a box"
+   "when": "The customer wants to skip their subscription box for a week"
   },
   {
    "name": "pause",
-   "when": "customer requests to pause a subscription"
+   "when": "The customer wants to pause their subscription"
   },
   {
    "name": "cancel",
-   "when": "customer requests to cancel a subscription"
+   "when": "The customer wants to cancel their subscription"
   },
   {
    "name": "change_address",
-   "when": "customer requests a delivery address change"
+   "when": "The customer wants to change their delivery address"
   },
   {
    "name": "swap_meal",
-   "when": "customer requests to swap a meal in the next box"
-  },
-  {
-   "name": "report_missing_item",
-   "when": "customer reports a missing item"
-  },
-  {
-   "name": "report_spoiled_item",
-   "when": "customer reports a spoiled item"
+   "when": "The customer wants to swap a meal in their box"
   }
  ],
  "claims": [
   {
-   "name": "allergen_declared",
-   "when": "customer has an allergen listed in their account"
+   "name": "spoiled",
+   "when": "The customer states that food items arrived spoiled or damaged"
   },
   {
-   "name": "office_order",
-   "when": "order id starts with \"office-\""
-  },
-  {
-   "name": "large_refund",
-   "when": "refund amount is \u20ac300.00 or more"
-  },
-  {
-   "name": "photo_provided",
-   "when": "customer supplies a photo for a spoiled item"
-  },
-  {
-   "name": "within_48h",
-   "when": "skip, pause or change request is made \u226448\u202fhours before delivery day"
-  },
-  {
-   "name": "within_7d",
-   "when": "missing or damaged item is reported \u22647\u202fdays after delivery"
+   "name": "has_photo",
+   "when": "The customer provided or attached a photo of the spoiled item"
   }
  ],
  "details": [
   {
    "name": "address",
-   "when": "customer provides a new delivery address"
+   "when": "The new delivery address provided by the customer"
   },
   {
    "name": "meal",
-   "when": "customer specifies which meal to swap in"
+   "when": "The specific meal the customer wants to swap in or change"
   },
   {
    "name": "until_week",
-   "when": "customer specifies the week until which a pause should last"
+   "when": "The week until which the customer wants their subscription paused"
   },
   {
    "name": "week",
-   "when": "customer specifies the week to skip"
+   "when": "The specific week the customer wants to skip"
   }
  ]
 }
